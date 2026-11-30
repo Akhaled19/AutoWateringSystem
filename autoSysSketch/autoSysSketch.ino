@@ -62,7 +62,8 @@ void track_soil_moisture() {
   else if (moist_percent >= 55.33 && moist_percent < 70.66) {
     Serial.println("Moderate");
     matrix.loadFrame(NORMAL_LED);
-    pump_status = 0;
+    //hysteresis: keep current pump state so a pump started while dry
+    //keeps running until the wet threshold, and an idle pump stays off
   }
   else {
     Serial.println("Wet");
@@ -81,7 +82,10 @@ void updatePump() {
     digitalWrite(relay, LOW);
   }
 
-  EEPROM.write(eeprom_addr, pump_status);
+  //only write when the state changes, to avoid wearing out the EEPROM
+  if (EEPROM.read(eeprom_addr) != pump_status) {
+    EEPROM.write(eeprom_addr, pump_status);
+  }
 }
 
 void setup() {
